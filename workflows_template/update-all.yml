@@ -19,10 +19,8 @@ on:
         default: false
         type: boolean
   schedule:
-    # 周三、周四维护高峰窗口（北京时间 13:07～21:52，对应 UTC 05:07～13:52）每 15 分钟巡检一次
-    - cron: "7,22,37,52 5-13 * * 3,4"
-    # 其余日期（周一/二/五/六/日）在北京时间 15:15、16:15、17:15（对应 UTC 07:15、08:15、09:15）各巡检一次
-    - cron: "15 7,8,9 * * 0,1,2,5,6"
+    # 每 30 分钟巡检五个区服（无更新时约 1 分钟退出；有更新才下载并增量反编译）
+    - cron: "*/30 * * * *"
 
 permissions:
   contents: write
@@ -66,6 +64,13 @@ jobs:
           key: azl-all-state-${{ github.run_id }}
           restore-keys: |
             azl-all-state-
+
+      - name: Overlay newest CN state from CN workflow cache
+        uses: actions/cache/restore@v4
+        with:
+          path: cache/cn_state.json.gz
+          key: azl-cn-state-${{ github.run_id }}
+          restore-keys: |
             azl-cn-state-
 
       - name: Run incremental extraction

@@ -39,10 +39,14 @@ uv pip install --python .venv\Scripts\python.exe -e .
 
 ## GitHub Actions 自动机器人部署
 
-仓库内的 `workflows_template/update-all.yml` 为全五服单任务自动化工作流模板：
-- **周三、周四维护高峰窗口**（北京时间 13:07～21:52）每 **15 分钟**自动巡检全部五服，开服/放包第一时间入库；
-- **其余日期**（周一/二/五/六/日）仅在北京时间 **15:15、16:15、17:15** 各巡检一次，克制不浪费；
-- **随时一键手动触发**（`Run workflow` 可指定单服如 `CN` 或 `ALL`），或在本地直接运行 `azl-extractor sync` 供 ALAS 立刻提取活动地图。
+仓库内 `.github/workflows/` 有两个工作流，**全部区服都由本工具直连官方 CDN 自解包**（不再从上游 `AzurLaneLuaScripts` 同步）：
+
+- `update-all.yml`（全五服）：每 **30 分钟**巡检 `CN/EN/JP/KR/TW`，有更新才下载并增量反编译，提交 `CN EN JP KR TW versions`；
+  也可随时一键手动触发（`Run workflow` 可指定单服如 `CN` 或 `ALL`、`force`、`seed_only`）。
+- `update-cn.yml`（仅国服）：每 **15 分钟**探测一次国服官方网关（无更新约 3 秒退出），只处理 `CN`。
+
+两个工作流共用并发组 `update-lua-scripts`，同一时间只会跑一个；增量 MD5 缓存按区服保存在 Actions cache 里
+（`azl-all-state-*` / `azl-cn-state-*`）。本地也可以直接运行 `azl-extractor sync` 供 ALAS 立刻提取活动地图。
 
 ## 许可证说明
 

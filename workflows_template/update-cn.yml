@@ -1,4 +1,4 @@
-name: Update Lua Scripts (CN Self-Hosted + Other Servers Upstream)
+name: Update Lua Scripts (CN Self-Hosted)
 
 on:
   workflow_dispatch:
@@ -12,11 +12,6 @@ on:
         description: "仅用当前官方 CDN 刷新国服增量 MD5 缓存（不反编译）"
         required: false
         default: false
-        type: boolean
-      sync_others:
-        description: "同时从上游同步 EN/JP/KR/TW"
-        required: false
-        default: true
         type: boolean
   schedule:
     # 每 15 分钟探测一次国服官方网关（无更新时约 3 秒退出）
@@ -110,48 +105,4 @@ jobs:
             else
               echo "No CN file changes to commit."
             fi
-          fi
-
-  sync-other-servers:
-    name: Sync EN/JP/KR/TW from Upstream
-    runs-on: ubuntu-latest
-    needs: update-cn
-    if: always() && (github.event_name != 'workflow_dispatch' || github.event.inputs.sync_others != 'false')
-    steps:
-      - name: Decide whether to run upstream sync
-        id: gate
-        run: |
-          MIN=$(date -u +%M)
-          # 手动触发必跑；定时触发每小时在 :45~:59 窗口内跑一次，节省资源
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$MIN" -ge 45 ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Checkout target Lua repo
-        if: steps.gate.outputs.run == 'true'
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-
-      - name: Sync non-CN folders from AzurLaneTools/AzurLaneLuaScripts
-        if: steps.gate.outputs.run == 'true'
-        run: |
-          git remote add upstream https://github.com/AzurLaneTools/AzurLaneLuaScripts.git || true
-          git fetch upstream main --depth=1
-          git checkout upstream/main -- \
-            EN JP KR TW \
-            versions/EN.txt versions/EN.svg \
-            versions/JP.txt versions/JP.svg \
-            versions/KR.txt versions/KR.svg \
-            versions/TW.txt versions/TW.svg
-          if ! git diff --cached --quiet; then
-            git config user.name "azl-cn-bot"
-            git config user.email "bot@users.noreply.github.com"
-            git commit -m "sync [EN/JP/KR/TW] from upstream AzurLaneLuaScripts"
-            git pull --rebase
-            git push
-          else
-            echo "EN/JP/KR/TW already up to date with upstream."
           fi
